@@ -237,14 +237,30 @@ function TournamentRegistration() {
 
     let uploadedFilePath = null;
 
+    // try {
+    //   const safeFileName = paymentFile.name.replace(
+    //     /[^a-zA-Z0-9._-]/g,
+    //     "_"
+    //   );
+
+    //   uploadedFilePath = `${itemId}/${Date.now()}-${safeFileName}`;
+
+    //   const { error: uploadError } = await supabase.storage
+    //     .from("payment-screenshots")
+    //     .upload(uploadedFilePath, paymentFile, {
+    //       contentType: paymentFile.type,
+    //       upsert: false,
+    //     });
     try {
       const safeFileName = paymentFile.name.replace(
         /[^a-zA-Z0-9._-]/g,
         "_"
       );
-
-      uploadedFilePath = `${itemId}/${Date.now()}-${safeFileName}`;
-
+    
+      const timestamp = crypto.randomUUID();
+    
+      uploadedFilePath = `${itemId}/${timestamp}-${safeFileName}`;
+    
       const { error: uploadError } = await supabase.storage
         .from("payment-screenshots")
         .upload(uploadedFilePath, paymentFile, {
@@ -322,28 +338,73 @@ function TournamentRegistration() {
     );
   }
 
+  
   if (success) {
     return (
       <main className="tr-page">
         <div className="tr-success-card">
           <CheckCircle2 size={60} />
-          <h1>Registration Submitted!</h1>
+  
+          <h1 style={{ color: "#16834A", fontWeight: 700 }}>
+  Registration Submitted!
+</h1>
+  
           <p>
             Your registration for {tournament.title} has been
             successfully submitted.
           </p>
+  
           <p><strong>Category:</strong> {form.category}</p>
           <p><strong>Entry Fee:</strong> ₹{selectedFee}</p>
+  
           <p className="tr-pending">
             Payment Status: Pending Verification
           </p>
-          <Link to="/tournaments" className="tr-primary-button">
-            Back to Tournaments
-          </Link>
+  
+          <div className="tr-success-actions">
+            
+          <a
+              href="https://chat.whatsapp.com/CEVgF7nbJqM2VMXJF9fxmx?s=sw&p=i&iam=2"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="tr-primary-button"
+              style={{ backgroundColor: "#128C45" }}
+            >
+              Join WhatsApp Group
+            </a>
+
+            <Link to="/tournaments" className="tr-primary-button">
+              Back to Tournaments
+            </Link>
+          </div>
         </div>
       </main>
     );
   }
+  
+
+  // if (success) {
+  //   return (
+  //     <main className="tr-page">
+  //       <div className="tr-success-card">
+  //         <CheckCircle2 size={60} />
+  //         <h1>Registration Submitted!</h1>
+  //         <p>
+  //           Your registration for {tournament.title} has been
+  //           successfully submitted.
+  //         </p>
+  //         <p><strong>Category:</strong> {form.category}</p>
+  //         <p><strong>Entry Fee:</strong> ₹{selectedFee}</p>
+  //         <p className="tr-pending">
+  //           Payment Status: Pending Verification
+  //         </p>
+  //         <Link to="/tournaments" className="tr-primary-button">
+  //           Back to Tournaments
+  //         </Link>
+  //       </div>
+  //     </main>
+  //   );
+  // }
 
   return (
     <main className="tr-page">
@@ -408,7 +469,7 @@ function TournamentRegistration() {
                 />
               </label>
 
-              <label>
+               <label>
                 Date of Birth *
                 <input
                   type="date"
@@ -418,8 +479,7 @@ function TournamentRegistration() {
                   max={eventDate || undefined}
                   required
                 />
-              </label>
-
+              </label> 
               <label>
                 Gender *
                 <select
@@ -508,18 +568,17 @@ function TournamentRegistration() {
 
             <div className="tr-grid">
               <label>
-                Parent / Guardian Name *
+                Parent / Guardian Name 
                 <input
                   name="parentName"
                   value={form.parentName}
                   onChange={updateField}
                   placeholder="Enter parent or guardian name"
-                  required
                 />
               </label>
 
               <label>
-                Mobile Number *
+                Whatsapp Number *
                 <input
                   type="tel"
                   name="mobile"

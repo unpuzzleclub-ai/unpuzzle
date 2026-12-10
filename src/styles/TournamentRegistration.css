@@ -607,3 +607,44 @@
   font-size: 21px;
   color: #6541c1;
 }
+
+.tr-success-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+
+.tr-success-actions .tr-primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+/* Date of Birth calendar fix */
+
+.tr-form input[type="date"] {
+  display: block;
+  position: relative;
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 13px;
+  background-color: #ffffff;
+  color: #202124;
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+  appearance: auto;
+  -webkit-appearance: auto;
+}
+
+.tr-form input[type="date"]::-webkit-calendar-picker-indicator {
+  display: block;
+  opacity: 1;
+  cursor: pointer;
+  width: 20px;
+  height: 20px;
+}

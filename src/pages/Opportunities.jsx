@@ -1677,16 +1677,15 @@ export function OpportunityRegistrationPage() {
           <h3>Parent / Guardian Details</h3>
 
           <label>
-            Parent / Guardian Name *
+            Parent / Guardian Name 
             <input
               name="parentName"
               placeholder="Enter parent or guardian name"
-              required
             />
           </label>
 
           <label>
-            Mobile Number *
+            Whatsapp Number *
             <input
               type="tel"
               name="mobile"
