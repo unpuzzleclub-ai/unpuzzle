@@ -3,6 +3,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -45,7 +46,85 @@ const initialData = {
   "online-classes": [],
 };
 
+
 const STORAGE_BUCKET = "opportunity-posters";
+
+// Keep unfinished admin forms in IndexedDB. Unlike localStorage,
+// IndexedDB can safely store the selected image and PDF File objects.
+const OPPORTUNITY_DRAFT_DB = "unpuzzle-opportunity-drafts";
+const OPPORTUNITY_DRAFT_STORE = "drafts";
+
+function openOpportunityDraftDB() {
+  return new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) {
+      reject(new Error("Draft storage is not available in this browser."));
+      return;
+    }
+
+    const request = window.indexedDB.open(OPPORTUNITY_DRAFT_DB, 1);
+
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(OPPORTUNITY_DRAFT_STORE)) {
+        db.createObjectStore(OPPORTUNITY_DRAFT_STORE, { keyPath: "key" });
+      }
+    };
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function saveOpportunityDraft(key, draft) {
+  const db = await openOpportunityDraftDB();
+
+  try {
+    await new Promise((resolve, reject) => {
+      const transaction = db.transaction(OPPORTUNITY_DRAFT_STORE, "readwrite");
+      transaction.objectStore(OPPORTUNITY_DRAFT_STORE).put({
+        key,
+        ...draft,
+        savedAt: new Date().toISOString(),
+      });
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function loadOpportunityDraft(key) {
+  const db = await openOpportunityDraftDB();
+
+  try {
+    return await new Promise((resolve, reject) => {
+      const transaction = db.transaction(OPPORTUNITY_DRAFT_STORE, "readonly");
+      const request = transaction.objectStore(OPPORTUNITY_DRAFT_STORE).get(key);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function deleteOpportunityDraft(key) {
+  const db = await openOpportunityDraftDB();
+
+  try {
+    await new Promise((resolve, reject) => {
+      const transaction = db.transaction(OPPORTUNITY_DRAFT_STORE, "readwrite");
+      transaction.objectStore(OPPORTUNITY_DRAFT_STORE).delete(key);
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+  } finally {
+    db.close();
+  }
+}
 
 function getPublicUrl(path) {
   if (!path) return "";
@@ -443,6 +522,8 @@ function formatDate(value) {
 function AddOpportunityModal({ type, onClose, onAdd }) {
   const config = pageConfig[type];
 
+  const formRef = useRef(null);
+  const draftKey = `opportunity-${type}`;
   const [imagePreview, setImagePreview] = useState("");
   const [imageFile, setImageFile] = useState(null);
   const [brochureFile, setBrochureFile] = useState(null);
@@ -450,6 +531,97 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
   const [categoryPrices, setCategoryPrices] = useState({});
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [draftRestored, setDraftRestored] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
+
+  // Restore saved values and selected files whenever this modal is opened again.
+  useEffect(() => {
+    let active = true;
+
+    const restoreDraft = async () => {
+      try {
+        const draft = await loadOpportunityDraft(draftKey);
+        if (!active) return;
+
+        if (draft) {
+          const form = formRef.current;
+
+          if (form && draft.fields) {
+            Object.entries(draft.fields).forEach(([name, value]) => {
+              const field = form.elements.namedItem(name);
+              if (field && field.type !== "file" && field.type !== "checkbox") {
+                field.value = value ?? "";
+              }
+              if (field?.type === "checkbox") {
+                field.checked = Boolean(value);
+              }
+            });
+          }
+
+          setCategoryText(draft.categoryText || "");
+          setCategoryPrices(draft.categoryPrices || {});
+          setImageFile(draft.imageFile || null);
+          setBrochureFile(draft.brochureFile || null);
+
+          if (draft.imageFile) {
+            setImagePreview(URL.createObjectURL(draft.imageFile));
+          }
+
+          setDraftRestored(true);
+        }
+      } catch (error) {
+        console.error("Unable to restore opportunity draft:", error);
+      } finally {
+        if (active) setDraftReady(true);
+      }
+    };
+
+    restoreDraft();
+
+    return () => {
+      active = false;
+    };
+  }, [draftKey]);
+
+  useEffect(() => {
+    return () => {
+      if (imagePreview) URL.revokeObjectURL(imagePreview);
+    };
+  }, [imagePreview]);
+
+  const persistDraft = async (overrides = {}) => {
+    const form = formRef.current;
+    const fields = {};
+
+    if (form) {
+      Array.from(form.elements).forEach((field) => {
+        if (!field.name || field.type === "file") return;
+        fields[field.name] =
+          field.type === "checkbox" ? field.checked : field.value;
+      });
+    }
+
+    try {
+      await saveOpportunityDraft(draftKey, {
+        fields,
+        categoryText,
+        categoryPrices,
+        imageFile,
+        brochureFile,
+        ...overrides,
+      });
+    } catch (error) {
+      console.error("Unable to save opportunity draft:", error);
+    }
+  };
+
+  const handleDraftInput = (event) => {
+    // Category fields and file inputs are saved by their own handlers.
+    // Skipping them here prevents a stale React state value from overwriting
+    // the just-saved category or selected file.
+    if (!event.target.name || event.target.type === "file") return;
+    if (draftReady) persistDraft();
+  };
 
   const categoryNames = [
     ...new Set(
@@ -484,6 +656,7 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
     setErrorMessage("");
     setImageFile(file);
     setImagePreview(URL.createObjectURL(file));
+    persistDraft({ imageFile: file });
   };
 
   const handleBrochure = (event) => {
@@ -491,6 +664,7 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
 
     if (!file) {
       setBrochureFile(null);
+      persistDraft({ brochureFile: null });
       return;
     }
 
@@ -502,6 +676,7 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
       setErrorMessage("Please upload a PDF brochure.");
       event.target.value = "";
       setBrochureFile(null);
+      persistDraft({ brochureFile: null });
       return;
     }
 
@@ -509,18 +684,21 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
       setErrorMessage("Brochure size must be below 10 MB.");
       event.target.value = "";
       setBrochureFile(null);
+      persistDraft({ brochureFile: null });
       return;
     }
 
     setErrorMessage("");
     setBrochureFile(file);
+    persistDraft({ brochureFile: file });
   };
 
   const updateCategoryPrice = (category, value) => {
-    setCategoryPrices((previous) => ({
-      ...previous,
-      [category]: value,
-    }));
+    setCategoryPrices((previous) => {
+      const next = { ...previous, [category]: value };
+      persistDraft({ categoryPrices: next });
+      return next;
+    });
   };
 
   const handleSubmit = async (event) => {
@@ -538,6 +716,21 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
 
     if (!title || !description) {
       setErrorMessage("Please enter the title and description.");
+      return;
+    }
+
+    // Keep the registration deadline on or before the event date.
+    const eventDate = getValue("date");
+    const registrationDeadline = getValue("deadline");
+
+    if (
+      eventDate &&
+      registrationDeadline &&
+      registrationDeadline > eventDate
+    ) {
+      setErrorMessage(
+        "Registration closing date cannot be after the tournament/event date."
+      );
       return;
     }
 
@@ -603,6 +796,7 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
       setErrorMessage("");
 
       await onAdd(item);
+      await deleteOpportunityDraft(draftKey);
       onClose();
     } catch (error) {
       console.error("Unable to save opportunity:", error);
@@ -632,7 +826,7 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
               ADMIN MANAGEMENT
             </span>
 
-            <h2>Add New {config.singular}</h2>
+            <h2 style={{ color: "dodgerblue" }}>Add New {config.singular}</h2>
 
             <p>Enter the details below.</p>
           </div>
@@ -647,7 +841,18 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
           </button>
         </div>
 
-        <form className="uc-op-form" onSubmit={handleSubmit}>
+        <form
+          ref={formRef}
+          className="uc-op-form"
+          onSubmit={handleSubmit}
+          onInput={handleDraftInput}
+          onChange={handleDraftInput}
+        >
+          {draftRestored && (
+            <p className="uc-op-draft-restored" role="status">
+              Your unfinished draft has been restored.
+            </p>
+          )}
           {/* POSTER IMAGE */}
 
           <label className="uc-op-upload">
@@ -691,17 +896,38 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
             />
           </label>
 
-          <div className="uc-op-form-two">
-            <label>
-              Date
-              <input type="date" name="date" />
-            </label>
+          <section className="uc-op-date-time-section">
+            <div className="uc-op-date-time-heading">
+              <strong>Date &amp; Time</strong>
+              {/* <span>Select the event date from the calendar and choose its start time.</span> */}
+            </div>
 
-            <label>
-              Time
-              <input type="time" name="time" />
-            </label>
-          </div>
+            <div className="uc-op-form-two">
+              <label>
+                {type === "tournaments" ? "Tournament Date" : "Event Date"}
+                <input
+                  type="date"
+                  name="date"
+                  aria-label="Select tournament or event date"
+                />
+                {/* <small className="uc-op-field-help">
+                  Choose the day on which the event will take place.
+                </small> */}
+              </label>
+
+              <label>
+                Start Time
+                <input
+                  type="time"
+                  name="time"
+                  aria-label="Select event start time"
+                />
+                {/* <small className="uc-op-field-help">
+                  Select a time to open the browser time picker.
+                </small> */}
+              </label>
+            </div>
+          </section>
 
           {/* VENUE */}
 
@@ -752,11 +978,14 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
           {type === "tournaments" && (
             <>
               <label>
-                Tournament Format
+                Time Control
                 <input
                   name="format"
-                  placeholder="15 minutes + 5 seconds"
+                  placeholder="Example: 15 min + 5 sec increment"
                 />
+                {/* <small className="uc-op-field-help">
+                  Enter the chess game time control here, not the tournament start time.
+                </small> */}
               </label>
 
               <label>
@@ -766,6 +995,7 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
                   onChange={(event) => {
                     setCategoryText(event.target.value);
                     setErrorMessage("");
+                    persistDraft({ categoryText: event.target.value });
                   }}
                   placeholder="Under 8, Under 10, Under 12, Open"
                   required
@@ -851,7 +1081,10 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
                   <button
                     type="button"
                     className="uc-op-brochure-remove"
-                    onClick={() => setBrochureFile(null)}
+                    onClick={() => {
+                      setBrochureFile(null);
+                      persistDraft({ brochureFile: null });
+                    }}
                   >
                     Remove selected brochure
                   </button>
@@ -874,8 +1107,15 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
             )}
 
             <label>
-              Registration Deadline
-              <input type="date" name="deadline" />
+              Registration Closing Date
+              <input
+                type="date"
+                name="deadline"
+                aria-label="Select registration closing date"
+              />
+              {/* <small className="uc-op-field-help">
+                Select the last day participants can register. It must be on or before the event date.
+              </small> */}
             </label>
           </div>
 
