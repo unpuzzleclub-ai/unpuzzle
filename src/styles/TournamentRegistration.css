@@ -1,10 +1,7 @@
-
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 /* =========================================
-   UNPUZZLE CLUB
-   Tournament Registration
-   Professional Single Column Layout
+   UNPUZZLE CLUB - TOURNAMENT REGISTRATION
 ========================================= */
 
 :root {
@@ -15,6 +12,10 @@
   --tr-border: #e5e7eb;
   --tr-bg: #f7f8fa;
   --tr-white: #ffffff;
+  --tr-success: #16834a;
+  --tr-success-hover: #0e783b;
+  --tr-whatsapp: #128c45;
+  --tr-whatsapp-hover: #0e783b;
 }
 
 .tr-page,
@@ -32,8 +33,6 @@
   -webkit-font-smoothing: antialiased;
 }
 
-/* Main container */
-
 .tr-container {
   width: 100%;
   max-width: 720px;
@@ -41,7 +40,6 @@
 }
 
 /* Top navigation */
-
 .tr-topbar {
   display: flex;
   align-items: center;
@@ -61,9 +59,7 @@
   transition: color 0.2s;
 }
 
-.tr-back-link:hover {
-  color: var(--tr-primary);
-}
+.tr-back-link:hover { color: var(--tr-primary); }
 
 .tr-brand {
   color: var(--tr-text);
@@ -74,9 +70,9 @@
 }
 
 /* Page heading */
-
 .tr-heading {
   margin-bottom: 28px;
+  text-align: left;
 }
 
 .tr-heading > span {
@@ -105,7 +101,6 @@
 }
 
 /* Tournament information */
-
 .tr-event-card {
   display: flex;
   flex-direction: column;
@@ -116,6 +111,7 @@
   border: 1px solid var(--tr-border);
   border-radius: 10px;
   background: var(--tr-white);
+  text-align: left;
 }
 
 .tr-event-label {
@@ -173,7 +169,6 @@
 }
 
 /* Registration form */
-
 .tr-form {
   width: 100%;
   padding: 30px;
@@ -182,13 +177,12 @@
   background: var(--tr-white);
 }
 
-/* Form sections */
-
 .tr-form-section {
   width: 100%;
   margin-bottom: 30px;
   padding-bottom: 28px;
   border-bottom: 1px solid var(--tr-border);
+  text-align: left;
 }
 
 .tr-form-section:last-of-type {
@@ -205,16 +199,12 @@
   letter-spacing: -0.3px;
 }
 
-/* Single-column layout */
-
 .tr-grid {
   display: flex;
   flex-direction: column;
   gap: 20px;
   width: 100%;
 }
-
-/* All labels and fields */
 
 .tr-form-section > label,
 .tr-grid > label {
@@ -229,8 +219,7 @@
   line-height: 1.5;
 }
 
-/* Inputs */
-
+/* Inputs and date picker */
 .tr-form input:not([type="file"]),
 .tr-form select,
 .tr-form textarea {
@@ -246,6 +235,29 @@
   font-size: 13px;
   font-weight: 400;
   transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.tr-form input[type="date"] {
+  position: relative;
+  min-height: 48px;
+  padding: 10px 13px;
+  color: var(--tr-text);
+  color-scheme: light;
+  cursor: pointer;
+  appearance: auto;
+  -webkit-appearance: auto;
+  pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+}
+
+.tr-form input[type="date"]::-webkit-calendar-picker-indicator {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin-left: 8px;
+  opacity: 1;
+  cursor: pointer;
 }
 
 .tr-form textarea {
@@ -265,7 +277,10 @@
   box-shadow: 0 0 0 3px rgba(89, 69, 189, 0.08);
 }
 
-/* Optional label */
+.tr-form input[type="date"]:focus {
+  border-color: var(--tr-primary);
+  box-shadow: 0 0 0 3px rgba(89, 69, 189, 0.08);
+}
 
 .tr-optional {
   margin-left: 5px;
@@ -275,7 +290,6 @@
 }
 
 /* Payment details */
-
 .tr-payment-text {
   margin: -5px 0 18px;
   color: var(--tr-muted);
@@ -312,8 +326,44 @@
   line-height: 1.6;
 }
 
-/* Payment screenshot upload */
+.tr-payment-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 24px;
+  margin-bottom: 24px;
+  border: 1px solid var(--tr-border);
+  border-radius: 8px;
+  background: #fafafa;
+  text-align: center;
+}
 
+.tr-payment-qr h3 {
+  margin: 0;
+  color: var(--tr-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tr-payment-qr img {
+  display: block;
+  width: 220px;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  border-radius: 6px;
+  background: white;
+}
+
+.tr-payment-qr p {
+  margin: 0;
+  color: var(--tr-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* Payment screenshot upload */
 .tr-upload {
   display: flex;
   flex-direction: column;
@@ -339,9 +389,7 @@
   text-align: center;
 }
 
-.tr-upload-box svg {
-  color: var(--tr-primary);
-}
+.tr-upload-box svg { color: var(--tr-primary); }
 
 .tr-upload-box strong {
   max-width: 100%;
@@ -364,8 +412,34 @@
   font-size: 12px;
 }
 
-/* Error message */
+/* Age and fee information */
+.tr-age-info,
+.tr-selected-fee,
+.tr-payment-total {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #f4f1ff;
+}
 
+.tr-age-info p { margin: 0 0 7px; }
+.tr-age-info small { color: #666; }
+
+.tr-selected-fee,
+.tr-payment-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tr-selected-fee strong,
+.tr-payment-total strong {
+  color: #6541c1;
+  font-size: 21px;
+}
+
+/* Error message */
 .tr-error-message {
   margin-bottom: 18px;
   padding: 13px 15px;
@@ -377,8 +451,7 @@
   line-height: 1.6;
 }
 
-/* Submit button */
-
+/* Buttons */
 .tr-submit-button,
 .tr-primary-button {
   display: flex;
@@ -397,7 +470,7 @@
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background 0.2s, transform 0.2s;
 }
 
 .tr-submit-button:hover,
@@ -410,8 +483,6 @@
   cursor: not-allowed;
 }
 
-/* Footer note */
-
 .tr-footer-note {
   margin: 16px 0 0;
   color: var(--tr-muted);
@@ -421,7 +492,6 @@
 }
 
 /* Success page */
-
 .tr-success-card {
   width: 100%;
   max-width: 520px;
@@ -440,6 +510,7 @@
 
 .tr-success-card h1 {
   margin: 0 0 12px;
+  color: var(--tr-success);
   font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.6px;
@@ -460,8 +531,43 @@
   font-weight: 600;
 }
 
-/* Tournament not found */
+.tr-success-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
 
+.tr-success-actions .tr-primary-button {
+  display: inline-flex;
+  flex: 1 1 190px;
+  width: auto;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.tr-success-actions .tr-whatsapp-button {
+  background: var(--tr-whatsapp);
+  color: #fff;
+  font-weight: 700;
+}
+
+.tr-success-actions .tr-whatsapp-button:hover {
+  background: var(--tr-whatsapp-hover);
+}
+
+.tr-success-actions .tr-back-tournaments-button {
+  background: var(--tr-primary);
+  color: #fff;
+}
+
+.tr-success-actions .tr-back-tournaments-button:hover {
+  background: var(--tr-primary-hover);
+}
+
+/* Tournament not found */
 .tr-not-found {
   padding: 60px 20px;
   text-align: center;
@@ -469,6 +575,7 @@
 
 .tr-not-found h2 {
   margin-bottom: 12px;
+  color: var(--tr-text);
   font-size: 22px;
 }
 
@@ -485,166 +592,24 @@
 }
 
 /* Mobile */
-
 @media (max-width: 600px) {
-  .tr-page {
-    padding: 22px 14px 45px;
-  }
-
-  .tr-topbar {
-    margin-bottom: 32px;
-  }
-
-  .tr-heading h1 {
-    font-size: 26px;
-  }
-
-  .tr-heading p {
-    font-size: 13px;
-  }
-
-  .tr-event-card {
-    padding: 19px;
-  }
-
-  .tr-form {
-    padding: 22px 17px;
-  }
-
+  .tr-page { padding: 22px 14px 45px; }
+  .tr-topbar { margin-bottom: 32px; }
+  .tr-heading h1 { font-size: 26px; }
+  .tr-heading p { font-size: 13px; }
+  .tr-event-card { padding: 19px; }
+  .tr-form { padding: 22px 17px; }
   .tr-form-section {
     margin-bottom: 25px;
     padding-bottom: 24px;
   }
-
-  .tr-form-section h2 {
-    font-size: 15px;
-  }
-
+  .tr-form-section h2 { font-size: 15px; }
   .tr-success-card {
     margin: 55px auto;
     padding: 30px 20px;
   }
-}
-/* Left-align all registration headings */
-
-.tr-heading,
-.tr-heading h1,
-.tr-heading p,
-.tr-form-section,
-.tr-form-section h2,
-.tr-event-card,
-.tr-event-card h2 {
-  text-align: left;
-}
-
-.tr-success-card {
-  text-align: center;
-}
-
-.tr-payment-qr {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 24px;
-  margin-bottom: 24px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #fafafa;
-  text-align: center;
-}
-
-.tr-payment-qr h3 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  color: #202124;
-}
-
-.tr-payment-qr img {
-  display: block;
-  width: 220px;
-  max-width: 100%;
-  height: auto;
-  object-fit: contain;
-  border-radius: 6px;
-  background: white;
-}
-
-.tr-payment-qr p {
-  margin: 0;
-  color: #707782;
-  font-size: 12px;
-  line-height: 1.6;
-}
-.tr-age-info,
-.tr-selected-fee,
-.tr-payment-total {
-  margin-top: 14px;
-  padding: 14px 16px;
-  border-radius: 10px;
-  background: #f4f1ff;
-}
-
-.tr-age-info p {
-  margin: 0 0 7px;
-}
-
-.tr-age-info small {
-  color: #666;
-}
-
-.tr-selected-fee,
-.tr-payment-total {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-
-.tr-selected-fee strong,
-.tr-payment-total strong {
-  font-size: 21px;
-  color: #6541c1;
-}
-
-.tr-success-actions {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 24px;
-}
-
-.tr-success-actions .tr-primary-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-}
-
-/* Date of Birth calendar fix */
-
-.tr-form input[type="date"] {
-  display: block;
-  position: relative;
-  width: 100%;
-  min-height: 46px;
-  padding: 12px 13px;
-  background-color: #ffffff;
-  color: #202124;
-  cursor: pointer;
-  pointer-events: auto;
-  opacity: 1;
-  visibility: visible;
-  appearance: auto;
-  -webkit-appearance: auto;
-}
-
-.tr-form input[type="date"]::-webkit-calendar-picker-indicator {
-  display: block;
-  opacity: 1;
-  cursor: pointer;
-  width: 20px;
-  height: 20px;
+  .tr-success-actions {
+    flex-direction: column;
+  }
+  .tr-success-actions .tr-primary-button { width: 100%; }
 }

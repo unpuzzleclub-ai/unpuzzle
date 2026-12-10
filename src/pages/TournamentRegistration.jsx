@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import {
@@ -68,9 +67,11 @@ function getDefaultCategory(categories, age) {
     .filter((category) => category.toLowerCase() !== "open")
     .sort((a, b) => getCategoryLimit(a) - getCategoryLimit(b));
 
-  return ageCategories[0] || eligible.find(
-    (category) => category.toLowerCase() === "open"
-  ) || "";
+  return (
+    ageCategories[0] ||
+    eligible.find((category) => category.toLowerCase() === "open") ||
+    ""
+  );
 }
 
 function getCategoryPrices(tournament) {
@@ -96,7 +97,10 @@ function TournamentRegistration() {
   const categories = Array.isArray(tournament?.category)
     ? tournament.category
     : tournament?.category
-      ? tournament.category.split(",").map((item) => item.trim()).filter(Boolean)
+      ? tournament.category
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean)
       : DEFAULT_CATEGORIES;
 
   const eventDate = tournament?.date || "";
@@ -143,7 +147,10 @@ function TournamentRegistration() {
 
     if (name === "dob") {
       const calculatedAge = calculateAge(value, eventDate);
-      const defaultCategory = getDefaultCategory(categories, calculatedAge);
+      const defaultCategory = getDefaultCategory(
+        categories,
+        calculatedAge
+      );
 
       setForm((previous) => ({
         ...previous,
@@ -167,11 +174,7 @@ function TournamentRegistration() {
       return;
     }
 
-    const allowedTypes = [
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-    ];
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
     if (!allowedTypes.includes(file.type)) {
       setMessage("Please upload a JPG, PNG, or WEBP image.");
@@ -195,7 +198,9 @@ function TournamentRegistration() {
     event.preventDefault();
 
     if (!tournament) {
-      setMessage("Tournament details are missing. Please return to the tournament list.");
+      setMessage(
+        "Tournament details are missing. Please return to the tournament list."
+      );
       return;
     }
 
@@ -210,7 +215,9 @@ function TournamentRegistration() {
     }
 
     if (!Number.isFinite(selectedFee) || selectedFee < 0) {
-      setMessage("The entry fee for this category is not configured. Please contact the organiser.");
+      setMessage(
+        "The entry fee for this category is not configured. Please contact the organiser."
+      );
       return;
     }
 
@@ -223,7 +230,9 @@ function TournamentRegistration() {
       form.email.trim() &&
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
     ) {
-      setMessage("Please enter a valid email address containing @ and a valid domain.");
+      setMessage(
+        "Please enter a valid email address containing @ and a valid domain."
+      );
       return;
     }
 
@@ -237,30 +246,15 @@ function TournamentRegistration() {
 
     let uploadedFilePath = null;
 
-    // try {
-    //   const safeFileName = paymentFile.name.replace(
-    //     /[^a-zA-Z0-9._-]/g,
-    //     "_"
-    //   );
-
-    //   uploadedFilePath = `${itemId}/${Date.now()}-${safeFileName}`;
-
-    //   const { error: uploadError } = await supabase.storage
-    //     .from("payment-screenshots")
-    //     .upload(uploadedFilePath, paymentFile, {
-    //       contentType: paymentFile.type,
-    //       upsert: false,
-    //     });
     try {
       const safeFileName = paymentFile.name.replace(
         /[^a-zA-Z0-9._-]/g,
         "_"
       );
-    
+
       const timestamp = crypto.randomUUID();
-    
       uploadedFilePath = `${itemId}/${timestamp}-${safeFileName}`;
-    
+
       const { error: uploadError } = await supabase.storage
         .from("payment-screenshots")
         .upload(uploadedFilePath, paymentFile, {
@@ -283,7 +277,6 @@ function TournamentRegistration() {
         category: form.category,
 
         ksca_id: form.kscaId.trim() || null,
-
         academy: form.academy.trim() || null,
         parent_name: form.parentName.trim(),
         mobile_number: form.mobile,
@@ -312,8 +305,7 @@ function TournamentRegistration() {
       }
 
       setMessage(
-        error.message ||
-        "Unable to submit registration. Please try again."
+        error.message || "Unable to submit registration. Please try again."
       );
     } finally {
       setLoading(false);
@@ -326,8 +318,8 @@ function TournamentRegistration() {
         <div className="tr-container tr-not-found">
           <h2>Tournament details not found</h2>
           <p>
-            Please return to the tournaments page and click
-            Register on your selected tournament.
+            Please return to the tournaments page and click Register on your
+            selected tournament.
           </p>
           <Link to="/tournaments" className="tr-primary-button">
             <ArrowLeft size={17} />
@@ -338,42 +330,44 @@ function TournamentRegistration() {
     );
   }
 
-  
   if (success) {
     return (
       <main className="tr-page">
         <div className="tr-success-card">
           <CheckCircle2 size={60} />
-  
-          <h1 style={{ color: "#16834A", fontWeight: 700 }}>
-  Registration Submitted!
-</h1>
-  
+
+          <h1>Registration Submitted!</h1>
+
           <p>
-            Your registration for {tournament.title} has been
-            successfully submitted.
+            Your registration for {tournament.title} has been successfully
+            submitted.
           </p>
-  
-          <p><strong>Category:</strong> {form.category}</p>
-          <p><strong>Entry Fee:</strong> ₹{selectedFee}</p>
-  
+
+          <p>
+            <strong>Category:</strong> {form.category}
+          </p>
+          <p>
+            <strong>Entry Fee:</strong> ₹{selectedFee}
+          </p>
+
           <p className="tr-pending">
             Payment Status: Pending Verification
           </p>
-  
+
           <div className="tr-success-actions">
-            
-          <a
+            <a
               href="https://chat.whatsapp.com/CEVgF7nbJqM2VMXJF9fxmx?s=sw&p=i&iam=2"
               target="_blank"
               rel="noopener noreferrer"
-              className="tr-primary-button"
-              style={{ backgroundColor: "#128C45" }}
+              className="tr-primary-button tr-whatsapp-button"
             >
               Join WhatsApp Group
             </a>
 
-            <Link to="/tournaments" className="tr-primary-button">
+            <Link
+              to="/tournaments"
+              className="tr-primary-button tr-back-tournaments-button"
+            >
               Back to Tournaments
             </Link>
           </div>
@@ -381,30 +375,6 @@ function TournamentRegistration() {
       </main>
     );
   }
-  
-
-  // if (success) {
-  //   return (
-  //     <main className="tr-page">
-  //       <div className="tr-success-card">
-  //         <CheckCircle2 size={60} />
-  //         <h1>Registration Submitted!</h1>
-  //         <p>
-  //           Your registration for {tournament.title} has been
-  //           successfully submitted.
-  //         </p>
-  //         <p><strong>Category:</strong> {form.category}</p>
-  //         <p><strong>Entry Fee:</strong> ₹{selectedFee}</p>
-  //         <p className="tr-pending">
-  //           Payment Status: Pending Verification
-  //         </p>
-  //         <Link to="/tournaments" className="tr-primary-button">
-  //           Back to Tournaments
-  //         </Link>
-  //       </div>
-  //     </main>
-  //   );
-  // }
 
   return (
     <main className="tr-page">
@@ -414,6 +384,7 @@ function TournamentRegistration() {
             <ArrowLeft size={17} />
             Back to Tournaments
           </Link>
+
           <Link to="/" className="tr-brand">
             Unpuzzle Club
           </Link>
@@ -469,7 +440,7 @@ function TournamentRegistration() {
                 />
               </label>
 
-               <label>
+              <label>
                 Date of Birth *
                 <input
                   type="date"
@@ -479,7 +450,8 @@ function TournamentRegistration() {
                   max={eventDate || undefined}
                   required
                 />
-              </label> 
+              </label>
+
               <label>
                 Gender *
                 <select
@@ -527,8 +499,8 @@ function TournamentRegistration() {
                   {age === null ? "Invalid date" : `${age} years`}
                 </p>
                 <small>
-                  Your age category is selected automatically. You may
-                  choose a higher eligible category.
+                  Your age category is selected automatically. You may choose
+                  a higher eligible category.
                 </small>
               </div>
             )}
@@ -568,7 +540,7 @@ function TournamentRegistration() {
 
             <div className="tr-grid">
               <label>
-                Parent / Guardian Name 
+                Parent / Guardian Name
                 <input
                   name="parentName"
                   value={form.parentName}
@@ -578,7 +550,7 @@ function TournamentRegistration() {
               </label>
 
               <label>
-                Whatsapp Number *
+                WhatsApp Number *
                 <input
                   type="tel"
                   name="mobile"
@@ -620,8 +592,8 @@ function TournamentRegistration() {
             <h2>04. Payment Details</h2>
 
             <p className="tr-payment-text">
-              Scan the QR code below to complete your tournament
-              registration payment.
+              Scan the QR code below to complete your tournament registration
+              payment.
             </p>
 
             {form.category && (
@@ -634,7 +606,7 @@ function TournamentRegistration() {
             )}
 
             <div className="tr-payment-qr">
-              <h3>Scan & Pay</h3>
+              <h3>Scan &amp; Pay</h3>
               <img
                 src={paymentQR}
                 alt="Unpuzzle Club tournament payment QR code"
@@ -679,8 +651,8 @@ function TournamentRegistration() {
           </button>
 
           <p className="tr-footer-note">
-            Your details and payment screenshot will be securely
-            submitted for verification.
+            Your details and payment screenshot will be securely submitted for
+            verification.
           </p>
         </form>
       </div>

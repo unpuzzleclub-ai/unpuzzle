@@ -826,7 +826,7 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
               ADMIN MANAGEMENT
             </span>
 
-            <h2 style={{ color: "dodgerblue" }}>Add New {config.singular}</h2>
+            <h2>Add New {config.singular}</h2>
 
             <p>Enter the details below.</p>
           </div>

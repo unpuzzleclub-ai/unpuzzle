@@ -1003,3 +1003,82 @@
     font-size: 12px;
   }
 }
+
+/* =========================================
+   FINAL COLOR + DATE/TIME PICKER FIXES
+   These scoped rules keep page headings readable
+   without changing colors across the whole website.
+========================================= */
+
+.uc-op-page,
+.uc-op-page * {
+  /* Keep the existing Unpuzzle palette scoped to this page. */
+}
+
+.uc-op-hero h1,
+.uc-op-list-heading h2,
+.uc-op-modal-header h2,
+.uc-op-form-section h1,
+.uc-op-form h3,
+.uc-op-empty-state h3,
+.uc-op-category-prices h3 {
+  color: #29243a;
+}
+
+.uc-op-hero h1,
+.uc-op-form-section h1 {
+  line-height: 1.2;
+}
+
+.uc-op-eyebrow,
+.uc-op-small-label {
+  color: #7956d8;
+}
+
+.uc-op-success h1 {
+  color: #16834a;
+  font-weight: 800;
+}
+
+/* Native calendar and clock controls */
+.uc-op-form input[type="date"],
+.uc-op-form input[type="time"] {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 13px;
+  appearance: auto;
+  -webkit-appearance: auto;
+  color: #29243a;
+  background-color: #ffffff;
+  color-scheme: light;
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+}
+
+.uc-op-form input[type="date"]::-webkit-calendar-picker-indicator,
+.uc-op-form input[type="time"]::-webkit-calendar-picker-indicator {
+  display: block;
+  width: 20px;
+  height: 20px;
+  opacity: 1;
+  cursor: pointer;
+}
+
+.uc-op-form input[type="date"]:focus,
+.uc-op-form input[type="time"]:focus {
+  border-color: #7956d8;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(121, 86, 216, 0.12);
+}
+
+/* Ensure date/time controls remain usable on small screens. */
+@media (max-width: 480px) {
+  .uc-op-form input[type="date"],
+  .uc-op-form input[type="time"] {
+    min-height: 48px;
+    font-size: 14px;
+  }
+}
