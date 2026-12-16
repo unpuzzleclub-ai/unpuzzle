@@ -56,7 +56,7 @@ let adminClient;
 export function supabaseAdmin() {
   if (!adminClient) {
     adminClient = createClient(
-      process.env.SUPABASE_URL || import.meta.env.VITE_SUPABASE_URL,
+      requireEnv('VITE_SUPABASE_URL'),
       requireEnv('SUPABASE_SERVICE_ROLE_KEY'),
       { auth: { persistSession: false } },
     );
