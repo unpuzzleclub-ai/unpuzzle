@@ -531,6 +531,40 @@
   font-weight: 600;
 }
 
+.tr-success-card .tr-paid {
+  margin: 20px 0;
+  padding: 12px;
+  border-radius: 6px;
+  background: #e8f6ed;
+  color: #21804d;
+  font-weight: 600;
+}
+
+.tr-success-card.tr-status-failed > svg,
+.tr-success-card.tr-status-failed h1 {
+  color: #c44943;
+}
+
+.tr-success-card.tr-status-pending > svg,
+.tr-success-card.tr-status-pending h1 {
+  color: #a97920;
+}
+
+.tr-success-card .tr-spin {
+  color: var(--tr-muted);
+  animation: tr-spin 1s linear infinite;
+}
+
+@keyframes tr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.tr-footer-note svg {
+  vertical-align: -2px;
+}
+
 .tr-success-actions {
   display: flex;
   justify-content: center;

@@ -13,6 +13,7 @@ import {
 } from "./pages/Opportunities";
 
 import TournamentRegistration from "./pages/TournamentRegistration";
+import TournamentPaymentStatus from "./pages/TournamentPaymentStatus";
 
 import AdminDashboard, {
   ProtectedAdminRoute,
@@ -43,6 +44,11 @@ function App() {
           />
 
           {/* REGISTRATION PAGES */}
+
+          <Route
+            path="/tournaments/payment-status"
+            element={<TournamentPaymentStatus />}
+          />
 
           <Route
             path="/tournaments/:itemId/register"

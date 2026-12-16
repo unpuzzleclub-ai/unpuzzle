@@ -33,6 +33,8 @@ const STATUS_OPTIONS = [
   "All",
   "Pending Verification",
   "Verified",
+  "Payment Pending",
+  "Payment Failed",
   "Rejected",
 ];
 
@@ -68,7 +70,7 @@ const formatDateTime = (value) => {
 
 const getStatusClass = (status) => {
   if (status === "Verified") return "verified";
-  if (status === "Rejected") return "rejected";
+  if (status === "Rejected" || status === "Payment Failed") return "rejected";
   return "pending";
 };
 
@@ -332,6 +334,9 @@ export default function AdminRegistrations() {
       Rating: item.chess_rating || "",
       "Registration Fee": item.tournament_fee ?? "",
       "Payment Status": item.payment_status || "",
+      "Cashfree Order ID": item.cashfree_order_id || "",
+      "Cashfree Payment ID": item.cf_payment_id || "",
+      "Payment Method": item.payment_method || "",
       "Check-in Status": item.checked_in ? "Checked In" : "Not Checked In",
       "Registered On": formatDateTime(item.created_at),
       Notes: item.notes || "",
@@ -877,6 +882,25 @@ export default function AdminRegistrations() {
                         : "Not Checked In"}
                     </strong>
                   </div>
+
+                  {selectedRegistration.cashfree_order_id && (
+                    <div>
+                      <span>Cashfree Order ID</span>
+                      <strong>{selectedRegistration.cashfree_order_id}</strong>
+                    </div>
+                  )}
+
+                  {selectedRegistration.cf_payment_id && (
+                    <div>
+                      <span>Cashfree Payment ID</span>
+                      <strong>
+                        {selectedRegistration.cf_payment_id}
+                        {selectedRegistration.payment_method
+                          ? ` (${selectedRegistration.payment_method})`
+                          : ""}
+                      </strong>
+                    </div>
+                  )}
                 </div>
 
                 {selectedRegistration.payment_screenshot && (
