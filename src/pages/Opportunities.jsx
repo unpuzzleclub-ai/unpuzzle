@@ -20,6 +20,7 @@ import {
   Clock,
   MapPin,
   Plus,
+  Pencil,
   Trophy,
   MonitorPlay,
   Users,
@@ -379,28 +380,85 @@ export function OpportunityProvider({ children }) {
       throw new Error("Admin access required.");
     }
 
-    const { data: updated, error } = await supabase
-      .from("opportunities")
-      .update({
-        ...updates,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", id)
-      .select()
-      .single();
+    // Keep this as a partial update: Publish/Unpublish only sends `status`.
+    const existingItem = Object.values(data)
+      .flat()
+      .find((item) => item.id === id);
 
-    if (error) throw error;
+    if (!existingItem) {
+      throw new Error("Opportunity not found.");
+    }
 
-    const savedItem = mapOpportunity(updated);
+    const { imageFile, brochureFile, ...fields } = updates;
+    const storage = supabase.storage.from(STORAGE_BUCKET);
+    const uploadedPaths = [];
+    const record = {
+      ...fields,
+      updated_at: new Date().toISOString(),
+    };
 
-    setData((previous) => ({
-      ...previous,
-      [savedItem.type]: previous[savedItem.type].map((item) =>
-        item.id === id ? savedItem : item
-      ),
-    }));
+    try {
+      if (imageFile) {
+        const safeName = imageFile.name.replace(/[^a-zA-Z0-9._-]/g, "-");
+        const imagePath = `${existingItem.type}/${crypto.randomUUID()}-${safeName}`;
+        const { error: imageError } = await storage.upload(imagePath, imageFile, {
+          contentType: imageFile.type,
+          upsert: false,
+        });
+        if (imageError) throw imageError;
+        uploadedPaths.push(imagePath);
+        record.image_path = imagePath;
+      }
 
-    return savedItem;
+      if (brochureFile) {
+        const safeName = brochureFile.name.replace(/[^a-zA-Z0-9._-]/g, "-");
+        const brochurePath = `brochures/${crypto.randomUUID()}-${safeName}`;
+        const { error: brochureError } = await storage.upload(
+          brochurePath,
+          brochureFile,
+          { contentType: "application/pdf", upsert: false }
+        );
+        if (brochureError) throw brochureError;
+        uploadedPaths.push(brochurePath);
+        record.brochure_path = brochurePath;
+      }
+
+      const { data: updated, error } = await supabase
+        .from("opportunities")
+        .update(record)
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      const savedItem = mapOpportunity(updated);
+
+      setData((previous) => ({
+        ...previous,
+        [savedItem.type]: previous[savedItem.type].map((item) =>
+          item.id === id ? savedItem : item
+        ),
+      }));
+
+      // Remove replaced files only after the database update succeeds.
+      const oldPaths = [];
+      if (imageFile && existingItem.image_path) oldPaths.push(existingItem.image_path);
+      if (brochureFile && existingItem.brochure_path) oldPaths.push(existingItem.brochure_path);
+      if (oldPaths.length) {
+        const { error: cleanupError } = await storage.remove(oldPaths);
+        if (cleanupError) console.error("Old file cleanup failed:", cleanupError);
+      }
+
+      return savedItem;
+    } catch (error) {
+      // Clean up newly uploaded files if the database update fails.
+      if (uploadedPaths.length) {
+        const { error: cleanupError } = await storage.remove(uploadedPaths);
+        if (cleanupError) console.error("New file cleanup failed:", cleanupError);
+      }
+      throw error;
+    }
   };
 
   // ======================================
@@ -519,7 +577,7 @@ function formatDate(value) {
 // ADD OPPORTUNITY MODAL
 // ======================================
 
-function AddOpportunityModal({ type, onClose, onAdd }) {
+function AddOpportunityModal({ type, onClose, onAdd, initialItem = null }) {
   const config = pageConfig[type];
 
   const formRef = useRef(null);
@@ -534,11 +592,42 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
   const [draftRestored, setDraftRestored] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
 
-  // Restore saved values and selected files whenever this modal is opened again.
+  // Populate the form when editing; otherwise restore an unfinished new-item draft.
   useEffect(() => {
     let active = true;
 
     const restoreDraft = async () => {
+      if (initialItem) {
+        const form = formRef.current;
+        if (form) {
+          const fieldValues = {
+            title: initialItem.title,
+            description: initialItem.description,
+            date: initialItem.date,
+            time: initialItem.time,
+            venue: initialItem.venue,
+            format: initialItem.format,
+            prizes: initialItem.prizes,
+            deadline: initialItem.deadline,
+            fee: initialItem.fee,
+            instructor: initialItem.instructor,
+            duration: initialItem.duration,
+            platform: initialItem.platform,
+          };
+          Object.entries(fieldValues).forEach(([name, value]) => {
+            const field = form.elements.namedItem(name);
+            if (field) field.value = value ?? "";
+          });
+          const publishField = form.elements.namedItem("publish");
+          if (publishField) publishField.checked = initialItem.status === "Published";
+        }
+        setCategoryText(initialItem.category || "");
+        setCategoryPrices(initialItem.category_prices || {});
+        setImagePreview(initialItem.image || "");
+        setDraftReady(true);
+        return;
+      }
+
       try {
         const draft = await loadOpportunityDraft(draftKey);
         if (!active) return;
@@ -581,7 +670,7 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
     return () => {
       active = false;
     };
-  }, [draftKey]);
+  }, [draftKey, initialItem]);
 
   useEffect(() => {
     return () => {
@@ -590,6 +679,7 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
   }, [imagePreview]);
 
   const persistDraft = async (overrides = {}) => {
+    if (initialItem) return;
     const form = formRef.current;
     const fields = {};
 
@@ -796,7 +886,7 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
       setErrorMessage("");
 
       await onAdd(item);
-      await deleteOpportunityDraft(draftKey);
+      if (!initialItem) await deleteOpportunityDraft(draftKey);
       onClose();
     } catch (error) {
       console.error("Unable to save opportunity:", error);
@@ -826,7 +916,7 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
               ADMIN MANAGEMENT
             </span>
 
-            <h2>Add New {config.singular}</h2>
+            <h2>{initialItem ? `Edit ${config.singular}` : `Add New ${config.singular}`}</h2>
 
             <p>Enter the details below.</p>
           </div>
@@ -1093,6 +1183,12 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
             </>
           )}
 
+          {initialItem?.brochure && type === "tournaments" && (
+            <p className="uc-op-form-note">
+              Current brochure: <a href={initialItem.brochure} target="_blank" rel="noopener noreferrer">View PDF</a>. Upload a new PDF above to replace it.
+            </p>
+          )}
+
           {/* FEE AND DEADLINE */}
 
           <div className="uc-op-form-two">
@@ -1151,8 +1247,8 @@ function AddOpportunityModal({ type, onClose, onAdd }) {
               className="uc-op-primary-button"
               disabled={saving}
             >
-              {saving ? "Saving..." : `Add ${config.singular}`}
-              {!saving && <Plus size={17} />}
+              {saving ? "Saving..." : initialItem ? `Update ${config.singular}` : `Add ${config.singular}`}
+              {!saving && (initialItem ? <Pencil size={17} /> : <Plus size={17} />)}
             </button>
           </div>
         </form>
@@ -1169,6 +1265,8 @@ export function OpportunityListingPage({ type }) {
   const context = useContext(OpportunityContext);
 
   const [showAddForm, setShowAddForm] = useState(false);
+  const [editingItem, setEditingItem] = useState(null);
+ 
 
   if (!pageConfig[type] || !context) {
     return <div>Page not found.</div>;
@@ -1185,6 +1283,11 @@ export function OpportunityListingPage({ type }) {
 
   const handleAdd = async (item) => {
     await context.addOpportunity(type, item);
+  };
+
+  const handleEdit = async (updates) => {
+    if (!editingItem) return;
+    await context.updateOpportunity(editingItem.id, updates);
   };
 
   const handleStatusChange = async (item) => {
@@ -1352,6 +1455,15 @@ export function OpportunityListingPage({ type }) {
                           ? "Unpublish"
                           : "Publish"}
                       </button>
+
+                      {type === "tournaments" && (
+                        <button
+                          type="button"
+                          onClick={() => setEditingItem(item)}
+                        >
+                          Edit
+                        </button>
+                      )}
 
                       <button
                         type="button"
@@ -1559,6 +1671,15 @@ export function OpportunityListingPage({ type }) {
           type={type}
           onClose={() => setShowAddForm(false)}
           onAdd={handleAdd}
+        />
+      )}
+
+      {editingItem && context.isAdmin && (
+        <AddOpportunityModal
+          type={type}
+          initialItem={editingItem}
+          onClose={() => setEditingItem(null)}
+          onAdd={handleEdit}
         />
       )}
     </main>
