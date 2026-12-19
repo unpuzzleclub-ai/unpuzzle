@@ -24,6 +24,7 @@ function TournamentRegistration() {
   const categories = parseCategories(tournament?.category);
 
   const eventDate = tournament?.date || "";
+  const refDate = "2026-12-31";
   const categoryPrices = getCategoryPrices(tournament);
 
   const [form, setForm] = useState({
@@ -42,7 +43,7 @@ function TournamentRegistration() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
-  const age = calculateAge(form.dob, eventDate);
+  const age = calculateAge(form.dob, refDate);
   const eligibleCategories = getEligibleCategories(categories, age);
 
   const selectedFee =
@@ -64,7 +65,7 @@ function TournamentRegistration() {
     }
 
     if (name === "dob") {
-      const calculatedAge = calculateAge(value, eventDate);
+      const calculatedAge = calculateAge(value, refDate);
       const defaultCategory = getDefaultCategory(
         categories,
         calculatedAge
@@ -311,14 +312,22 @@ function TournamentRegistration() {
 
             {form.dob && (
               <div className="tr-age-info">
-                <p>
-                  <strong>Age on tournament date:</strong>{" "}
-                  {age === null ? "Invalid date" : `${age} years`}
-                </p>
-                <small>
+                 {/* <p>
+    <strong>Age Eligibility – 2027</strong>
+  </p> */}
+
+  {/* <p><strong>Under 7:</strong> Born on or after 01 January 2020</p> */}
+  <p><strong>Under 8:</strong> Born on or after 01 January 2019</p>
+  {/* <p><strong>Under 9:</strong> Born on or after 01 January 2018</p> */}
+  <p><strong>Under 10:</strong> Born on or after 01 January 2017</p>
+  <p><strong>Under 12:</strong> Born on or after 01 January 2015</p>
+  <p><strong>Under 15:</strong> Born on or after 01 January 2012</p>
+  {/* <p><strong>Under 17:</strong> Born on or after 01 January 2010</p> */}
+  <p><strong>Open:</strong> No age restriction</p>
+                <b>
                   Your age category is selected automatically. You may choose
                   a higher eligible category.
-                </small>
+                </b>
               </div>
             )}
 
