@@ -23,29 +23,56 @@ export function parseCategories(category) {
   return DEFAULT_CATEGORIES;
 }
 
-export function calculateAge(dob, eventDate) {
-  if (!dob || !eventDate) return null;
+// export function calculateAge(dob, eventDate) {
+//   if (!dob || !eventDate) return null;
+
+//   const birth = new Date(`${dob}T00:00:00`);
+//   const event = new Date(`${eventDate}T00:00:00`);
+
+//   if (Number.isNaN(birth.getTime()) || Number.isNaN(event.getTime())) {
+//     return null;
+//   }
+
+//   if (birth > event) return null;
+
+//   let age = event.getFullYear() - birth.getFullYear();
+
+//   const birthdayNotReached =
+//     event.getMonth() < birth.getMonth() ||
+//     (event.getMonth() === birth.getMonth() &&
+//       event.getDate() < birth.getDate());
+
+//   if (birthdayNotReached) age--;
+
+//   return age;
+// }
+
+export function calculateAge(dob, refDate) {
+  if (!dob || !refDate) return null;
 
   const birth = new Date(`${dob}T00:00:00`);
-  const event = new Date(`${eventDate}T00:00:00`);
+  const reference = new Date(`${refDate}T00:00:00`);
 
-  if (Number.isNaN(birth.getTime()) || Number.isNaN(event.getTime())) {
+  if (
+    Number.isNaN(birth.getTime()) ||
+    Number.isNaN(reference.getTime()) ||
+    birth > reference
+  ) {
     return null;
   }
 
-  if (birth > event) return null;
-
-  let age = event.getFullYear() - birth.getFullYear();
+  let age = reference.getFullYear() - birth.getFullYear();
 
   const birthdayNotReached =
-    event.getMonth() < birth.getMonth() ||
-    (event.getMonth() === birth.getMonth() &&
-      event.getDate() < birth.getDate());
+    reference.getMonth() < birth.getMonth() ||
+    (reference.getMonth() === birth.getMonth() &&
+      reference.getDate() < birth.getDate());
 
   if (birthdayNotReached) age--;
 
   return age;
 }
+
 
 export function getCategoryLimit(category) {
   const match = category.match(/(?:under|u)[\s-]*(\d+)/i);
@@ -60,6 +87,7 @@ export function getEligibleCategories(categories, age) {
 
     const limit = getCategoryLimit(category);
     return limit !== null && age < limit;
+    //return limit !== null && age < limit;
   });
 }
 
