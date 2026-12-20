@@ -66,7 +66,7 @@ export async function POST(request) {
     return json({ error: "This tournament is not open for registration." }, 404);
   }
 
-  const refDate = "31-12-2026";
+  const refDate = "2026-12-31"
   const age = calculateAge(form.dob, refDate);
   if (age === null) {
     return json({ error: "Please enter a valid date of birth." }, 400);
