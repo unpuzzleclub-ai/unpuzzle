@@ -1,3 +1,4 @@
+
 import crypto from "node:crypto";
 import {
   PAYMENT_STATUS,
@@ -19,6 +20,7 @@ const clean = (value, max = 200) =>
 
 export async function POST(request) {
   let body;
+
   try {
     body = await request.json();
   } catch {
@@ -31,27 +33,40 @@ export async function POST(request) {
     gender: clean(body.gender, 20),
     category: clean(body.category, 60),
     kscaId: clean(body.kscaId, 60),
+    fideId: clean(body.fideId, 60),
     academy: clean(body.academy),
     parentName: clean(body.parentName),
     mobile: clean(body.mobile, 10),
     email: clean(body.email),
     notes: clean(body.notes, 1000),
   };
+
   const tournamentId = clean(body.tournamentId, 100);
 
-  if (!tournamentId || !form.studentName || !form.gender) {
-    return json({ error: "Please fill in all required fields." }, 400);
+  // Required field validation
+  if (
+    !tournamentId ||
+    !form.studentName ||
+    !form.gender ||
+    !form.fideId
+  ) {
+    return json(
+      { error: "Please fill in all required fields, including FIDE ID. Enter NA if unavailable." },
+      400
+    );
   }
+
   if (!MOBILE_PATTERN.test(form.mobile)) {
     return json({ error: "Please enter a valid 10-digit mobile number." }, 400);
   }
+
   if (form.email && !EMAIL_PATTERN.test(form.email)) {
     return json({ error: "Please enter a valid email address." }, 400);
   }
 
   const supabase = supabaseAdmin();
 
-  // Load the tournament from the database: the fee is never taken from the browser.
+  // Load tournament details from database
   const { data: tournament, error: tournamentError } = await supabase
     .from("opportunities")
     .select("id, type, status, title, date, venue, category, category_prices")
@@ -62,25 +77,45 @@ export async function POST(request) {
     console.error("Tournament lookup failed", tournamentError);
     return json({ error: "Unable to load tournament. Please try again." }, 500);
   }
-  if (!tournament || tournament.type !== "tournaments" || tournament.status !== "Published") {
-    return json({ error: "This tournament is not open for registration." }, 404);
+
+  if (
+    !tournament ||
+    tournament.type !== "tournaments" ||
+    tournament.status !== "Published"
+  ) {
+    return json(
+      { error: "This tournament is not open for registration." },
+      404
+    );
   }
 
-  const refDate = "2026-12-31"
+  const refDate = "2026-12-31";
   const age = calculateAge(form.dob, refDate);
+
   if (age === null) {
     return json({ error: "Please enter a valid date of birth." }, 400);
   }
 
-  const eligible = getEligibleCategories(parseCategories(tournament.category), age);
+  const eligible = getEligibleCategories(
+    parseCategories(tournament.category),
+    age
+  );
+
   if (!eligible.includes(form.category)) {
-    return json({ error: "Please select an eligible tournament category." }, 400);
+    return json(
+      { error: "Please select an eligible tournament category." },
+      400
+    );
   }
 
   const fee = Number(getCategoryPrices(tournament)[form.category]);
+
   if (!Number.isFinite(fee) || fee < 0) {
     return json(
-      { error: "The entry fee for this category is not configured. Please contact the organiser." },
+      {
+        error:
+          "The entry fee for this category is not configured. Please contact the organiser.",
+      },
       400
     );
   }
@@ -88,6 +123,7 @@ export async function POST(request) {
   const orderId = `UPZ_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
   const isFree = fee === 0;
 
+  // Save registration
   const { data: registration, error: insertError } = await supabase
     .from("tournament_registrations")
     .insert([
@@ -104,13 +140,16 @@ export async function POST(request) {
         category: form.category,
 
         ksca_id: form.kscaId || null,
+        fide_id: form.fideId,
         academy: form.academy || null,
         parent_name: form.parentName,
         mobile_number: form.mobile,
         email: form.email || null,
         notes: form.notes || null,
 
-        payment_status: isFree ? PAYMENT_STATUS.VERIFIED : PAYMENT_STATUS.PENDING,
+        payment_status: isFree
+          ? PAYMENT_STATUS.VERIFIED
+          : PAYMENT_STATUS.PENDING,
         payment_method: isFree ? "Free entry" : null,
         cashfree_order_id: orderId,
       },
@@ -120,7 +159,10 @@ export async function POST(request) {
 
   if (insertError) {
     console.error("Registration insert failed", insertError);
-    return json({ error: "Unable to save registration. Please try again." }, 500);
+    return json(
+      { error: "Unable to save registration. Please try again." },
+      500
+    );
   }
 
   if (isFree) {
@@ -154,12 +196,21 @@ export async function POST(request) {
       },
     });
 
-    return json({ orderId, paymentSessionId: order.payment_session_id });
+    return json({
+      orderId,
+      paymentSessionId: order.payment_session_id,
+    });
   } catch (error) {
     console.error("Cashfree order creation failed", error.details || error);
 
-    await supabase.from("tournament_registrations").delete().eq("id", registration.id);
+    await supabase
+      .from("tournament_registrations")
+      .delete()
+      .eq("id", registration.id);
 
-    return json({ error: "Unable to start payment. Please try again." }, 502);
+    return json(
+      { error: "Unable to start payment. Please try again." },
+      502
+    );
   }
 }

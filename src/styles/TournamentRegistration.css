@@ -647,3 +647,11 @@
   }
   .tr-success-actions .tr-primary-button { width: 100%; }
 }
+.tr-field-hint {
+  display: block;
+  margin-top: 5px;
+  color: #77758a;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+}

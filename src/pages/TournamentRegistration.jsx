@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, CalendarDays, MapPin, ShieldCheck } from "lucide-react";
@@ -12,6 +13,7 @@ import {
   getEligibleCategories,
   parseCategories,
 } from "../lib/tournamentRules";
+
 import "../styles/TournamentRegistration.css";
 
 function TournamentRegistration() {
@@ -33,6 +35,7 @@ function TournamentRegistration() {
     gender: "",
     category: "",
     kscaId: "",
+    fideId: "",
     academy: "",
     parentName: "",
     mobile: "",
@@ -95,6 +98,16 @@ function TournamentRegistration() {
       return;
     }
 
+    if (!form.studentName.trim()) {
+      setMessage("Please enter the student's name.");
+      return;
+    }
+
+    if (!form.fideId.trim()) {
+      setMessage("Please enter FIDE ID or NA if unavailable.");
+      return;
+    }
+
     if (!form.dob || age === null) {
       setMessage("Please enter a valid date of birth.");
       return;
@@ -134,7 +147,11 @@ function TournamentRegistration() {
       const response = await fetch("/api/cashfree/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, tournamentId: itemId }),
+        body: JSON.stringify({
+          ...form,
+          fideId: form.fideId.trim() || "NA",
+          tournamentId: itemId,
+        }),
       });
 
       const data = await response.json().catch(() => ({}));
@@ -157,21 +174,24 @@ function TournamentRegistration() {
             : "sandbox",
       });
 
-      // Redirects to Cashfree; it sends the payer back to the return_url
-      // set on the order (/tournaments/payment-status).
+      // Cashfree redirects the payer to the payment-status page.
       const result = await cashfree.checkout({
         paymentSessionId: data.paymentSessionId,
         redirectTarget: "_self",
       });
 
       if (result?.error) {
-        throw new Error(result.error.message || "Payment could not be started.");
+        throw new Error(
+          result.error.message || "Payment could not be started."
+        );
       }
     } catch (error) {
       console.error("Tournament registration error:", error);
+
       setMessage(
         error.message || "Unable to submit registration. Please try again."
       );
+
       setLoading(false);
     }
   };
@@ -181,10 +201,12 @@ function TournamentRegistration() {
       <main className="tr-page">
         <div className="tr-container tr-not-found">
           <h2>Tournament details not found</h2>
+
           <p>
             Please return to the tournaments page and click Register on your
             selected tournament.
           </p>
+
           <Link to="/tournaments" className="tr-primary-button">
             <ArrowLeft size={17} />
             Back to Tournaments
@@ -197,6 +219,7 @@ function TournamentRegistration() {
   return (
     <main className="tr-page">
       <div className="tr-container">
+
         <header className="tr-topbar">
           <Link to="/tournaments" className="tr-back-link">
             <ArrowLeft size={17} />
@@ -217,6 +240,7 @@ function TournamentRegistration() {
         <section className="tr-event-card">
           <div>
             <span className="tr-event-label">TOURNAMENT</span>
+
             <h2>{tournament.title}</h2>
 
             {tournament.date && (
@@ -243,10 +267,13 @@ function TournamentRegistration() {
         </section>
 
         <form className="tr-form" onSubmit={handleSubmit}>
+
+          {/* 01. Student Details */}
           <section className="tr-form-section">
             <h2>01. Student Details</h2>
 
             <div className="tr-grid">
+
               <label>
                 Student Name *
                 <input
@@ -304,30 +331,57 @@ function TournamentRegistration() {
                   placeholder="Enter KSCA ID"
                 />
               </label>
+
+              {/* NEW FIDE ID FIELD */}
+              <label>
+                FIDE ID *
+                <input
+                  name="fideId"
+                  value={form.fideId}
+                  onChange={updateField}
+                  placeholder="Enter FIDE ID or NA"
+                  required
+                />
+                <small className="tr-field-hint">
+                  If you don't have a FIDE ID, enter NA.
+                </small>
+              </label>
+
             </div>
           </section>
 
+          {/* 02. Tournament Category */}
           <section className="tr-form-section">
             <h2>02. Tournament Category</h2>
 
             {form.dob && (
               <div className="tr-age-info">
-                 {/* <p>
-    <strong>Age Eligibility – 2027</strong>
-  </p> */}
 
-  {/* <p><strong>Under 7:</strong> Born on or after 01 January 2020</p> */}
-  <p><strong>Under 8:</strong> Born on or after 01 January 2019</p>
-  {/* <p><strong>Under 9:</strong> Born on or after 01 January 2018</p> */}
-  <p><strong>Under 10:</strong> Born on or after 01 January 2017</p>
-  <p><strong>Under 12:</strong> Born on or after 01 January 2015</p>
-  <p><strong>Under 15:</strong> Born on or after 01 January 2012</p>
-  {/* <p><strong>Under 17:</strong> Born on or after 01 January 2010</p> */}
-  <p><strong>Open:</strong> No age restriction</p>
+                <p>
+                  <strong>Under 8:</strong> Born on or after 01 January 2019
+                </p>
+
+                <p>
+                  <strong>Under 10:</strong> Born on or after 01 January 2017
+                </p>
+
+                <p>
+                  <strong>Under 12:</strong> Born on or after 01 January 2015
+                </p>
+
+                <p>
+                  <strong>Under 15:</strong> Born on or after 01 January 2012
+                </p>
+
+                <p>
+                  <strong>Open:</strong> No age restriction
+                </p>
+
                 <b>
                   Your age category is selected automatically. You may choose
                   a higher eligible category.
                 </b>
+
               </div>
             )}
 
@@ -341,6 +395,7 @@ function TournamentRegistration() {
                 disabled={!form.dob || eligibleCategories.length === 0}
               >
                 <option value="">Choose category</option>
+
                 {eligibleCategories.map((category) => (
                   <option key={category} value={category}>
                     {category}
@@ -352,6 +407,7 @@ function TournamentRegistration() {
             {form.category && (
               <div className="tr-selected-fee">
                 <span>Entry Fee — {form.category}</span>
+
                 <strong>
                   {Number.isFinite(selectedFee)
                     ? `₹${selectedFee}`
@@ -359,12 +415,15 @@ function TournamentRegistration() {
                 </strong>
               </div>
             )}
+
           </section>
 
+          {/* 03. Parent / Guardian Details */}
           <section className="tr-form-section">
             <h2>03. Parent / Guardian Details</h2>
 
             <div className="tr-grid">
+
               <label>
                 Parent / Guardian Name
                 <input
@@ -411,9 +470,11 @@ function TournamentRegistration() {
                   placeholder="Any additional information"
                 />
               </label>
+
             </div>
           </section>
 
+          {/* 04. Payment Details */}
           <section className="tr-form-section">
             <h2>04. Payment Details</h2>
 
@@ -426,11 +487,13 @@ function TournamentRegistration() {
             {form.category && (
               <div className="tr-payment-total">
                 <span>Amount to Pay</span>
+
                 <strong>
                   {Number.isFinite(selectedFee) ? `₹${selectedFee}` : "—"}
                 </strong>
               </div>
             )}
+
           </section>
 
           {message && (
@@ -454,9 +517,10 @@ function TournamentRegistration() {
           </button>
 
           <p className="tr-footer-note">
-            <ShieldCheck size={14} /> Payments are processed securely by
-            Cashfree Payments.
+            <ShieldCheck size={14} />
+            Payments are processed securely by Cashfree Payments.
           </p>
+
         </form>
       </div>
     </main>
