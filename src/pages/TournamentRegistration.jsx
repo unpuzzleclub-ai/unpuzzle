@@ -1,7 +1,13 @@
 
 import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, CalendarDays, MapPin, ShieldCheck } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  MapPin,
+  ShieldCheck,
+  Tag,
+} from "lucide-react";
 import { load } from "@cashfreepayments/cashfree-js";
 
 import {
@@ -16,13 +22,15 @@ import {
 
 import "../styles/TournamentRegistration.css";
 
+const PROMO_CODES = ["VCA100", "SCHOOL100", "ACADEMY100"];
+const PROMO_DISCOUNT = 100;
+
 function TournamentRegistration() {
   const { itemId } = useParams();
   const { state } = useLocation();
   const navigate = useNavigate();
 
   const tournament = state?.tournament;
-
   const categories = parseCategories(tournament?.category);
 
   const eventDate = tournament?.date || "";
@@ -46,6 +54,11 @@ function TournamentRegistration() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
+  const [promoCode, setPromoCode] = useState("");
+  const [appliedPromoCode, setAppliedPromoCode] = useState("");
+  const [promoMessage, setPromoMessage] = useState("");
+  const [promoError, setPromoError] = useState(false);
+
   const age = calculateAge(form.dob, refDate);
   const eligibleCategories = getEligibleCategories(categories, age);
 
@@ -53,6 +66,20 @@ function TournamentRegistration() {
     form.category && categoryPrices[form.category] !== undefined
       ? Number(categoryPrices[form.category])
       : null;
+
+  const isOpenCategory =
+    form.category?.trim().toLowerCase() === "open";
+
+  const discount =
+    PROMO_CODES.includes(appliedPromoCode) &&
+    !isOpenCategory &&
+    Number.isFinite(selectedFee)
+      ? Math.min(PROMO_DISCOUNT, selectedFee)
+      : 0;
+
+  const finalFee = Number.isFinite(selectedFee)
+    ? Math.max(0, selectedFee - discount)
+    : null;
 
   const updateField = (event) => {
     const { name, value } = event.target;
@@ -79,6 +106,7 @@ function TournamentRegistration() {
         dob: value,
         category: defaultCategory,
       }));
+
       return;
     }
 
@@ -86,6 +114,46 @@ function TournamentRegistration() {
       ...previous,
       [name]: value,
     }));
+  };
+
+  const applyPromoCode = () => {
+    const enteredCode = promoCode.trim().toUpperCase();
+
+    setPromoMessage("");
+    setPromoError(false);
+
+    if (!enteredCode) {
+      setAppliedPromoCode("");
+      setPromoError(true);
+      setPromoMessage("Please enter a promo code.");
+      return;
+    }
+
+    if (!PROMO_CODES.includes(enteredCode)) {
+      setAppliedPromoCode("");
+      setPromoError(true);
+      setPromoMessage("Invalid promo code. Please check and try again.");
+      return;
+    }
+
+    setAppliedPromoCode(enteredCode);
+
+    if (isOpenCategory) {
+      setPromoMessage(
+        `${enteredCode} applied, but Open category registrations are not eligible for a discount.`
+      );
+    } else {
+      setPromoMessage(
+        `${enteredCode} applied successfully! ₹100 discount added.`
+      );
+    }
+  };
+
+  const removePromoCode = () => {
+    setAppliedPromoCode("");
+    setPromoCode("");
+    setPromoMessage("");
+    setPromoError(false);
   };
 
   const handleSubmit = async (event) => {
@@ -146,11 +214,14 @@ function TournamentRegistration() {
     try {
       const response = await fetch("/api/cashfree/create-order", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           ...form,
           fideId: form.fideId.trim() || "NA",
           tournamentId: itemId,
+          promoCode: appliedPromoCode,
         }),
       });
 
@@ -162,7 +233,9 @@ function TournamentRegistration() {
 
       if (data.free) {
         navigate(
-          `/tournaments/payment-status?order_id=${encodeURIComponent(data.orderId)}`
+          `/tournaments/payment-status?order_id=${encodeURIComponent(
+            data.orderId
+          )}`
         );
         return;
       }
@@ -174,7 +247,6 @@ function TournamentRegistration() {
             : "sandbox",
       });
 
-      // Cashfree redirects the payer to the payment-status page.
       const result = await cashfree.checkout({
         paymentSessionId: data.paymentSessionId,
         redirectTarget: "_self",
@@ -189,7 +261,8 @@ function TournamentRegistration() {
       console.error("Tournament registration error:", error);
 
       setMessage(
-        error.message || "Unable to submit registration. Please try again."
+        error.message ||
+          "Unable to submit registration. Please try again."
       );
 
       setLoading(false);
@@ -219,7 +292,6 @@ function TournamentRegistration() {
   return (
     <main className="tr-page">
       <div className="tr-container">
-
         <header className="tr-topbar">
           <Link to="/tournaments" className="tr-back-link">
             <ArrowLeft size={17} />
@@ -246,14 +318,13 @@ function TournamentRegistration() {
             {tournament.date && (
               <p>
                 <CalendarDays size={16} />
-                {new Date(`${tournament.date}T00:00:00`).toLocaleDateString(
-                  "en-IN",
-                  {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  }
-                )}
+                {new Date(
+                  `${tournament.date}T00:00:00`
+                ).toLocaleDateString("en-IN", {
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                })}
               </p>
             )}
 
@@ -267,13 +338,11 @@ function TournamentRegistration() {
         </section>
 
         <form className="tr-form" onSubmit={handleSubmit}>
-
           {/* 01. Student Details */}
           <section className="tr-form-section">
             <h2>01. Student Details</h2>
 
             <div className="tr-grid">
-
               <label>
                 Student Name *
                 <input
@@ -332,7 +401,6 @@ function TournamentRegistration() {
                 />
               </label>
 
-              {/* NEW FIDE ID FIELD */}
               <label>
                 FIDE ID *
                 <input
@@ -346,7 +414,6 @@ function TournamentRegistration() {
                   If you don't have a FIDE ID, enter NA.
                 </small>
               </label>
-
             </div>
           </section>
 
@@ -356,7 +423,6 @@ function TournamentRegistration() {
 
             {form.dob && (
               <div className="tr-age-info">
-
                 <p>
                   <strong>Under 8:</strong> Born on or after 01 January 2019
                 </p>
@@ -381,7 +447,6 @@ function TournamentRegistration() {
                   Your age category is selected automatically. You may choose
                   a higher eligible category.
                 </b>
-
               </div>
             )}
 
@@ -416,6 +481,65 @@ function TournamentRegistration() {
               </div>
             )}
 
+            {/* Promo Code */}
+            <div className="tr-promo-section">
+              <label htmlFor="promoCode">
+                <Tag size={16} />
+                Have a Promo Code?
+              </label>
+
+              <div className="tr-promo-input-row">
+                <input
+                  id="promoCode"
+                  type="text"
+                  value={promoCode}
+                  onChange={(event) => {
+                    setPromoCode(event.target.value.toUpperCase());
+                    setAppliedPromoCode("");
+                    setPromoMessage("");
+                    setPromoError(false);
+                  }}
+                  placeholder="Enter promo code"
+                  disabled={Boolean(appliedPromoCode)}
+                />
+
+                {appliedPromoCode ? (
+                  <button
+                    type="button"
+                    className="tr-promo-button tr-promo-remove"
+                    onClick={removePromoCode}
+                  >
+                    Remove
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="tr-promo-button"
+                    onClick={applyPromoCode}
+                  >
+                    Apply
+                  </button>
+                )}
+              </div>
+
+              {promoMessage && (
+                <p
+                  className={`tr-promo-message ${
+                    promoError
+                      ? "tr-promo-error"
+                      : "tr-promo-success"
+                  }`}
+                  role="status"
+                >
+                  {promoMessage}
+                </p>
+              )}
+
+              {/* <small className="tr-promo-hint">
+                VCA100, SCHOOL100 and ACADEMY100 offer ₹100 off eligible age
+                categories. Open category is excluded.
+              </small> */}
+            </div>
           </section>
 
           {/* 03. Parent / Guardian Details */}
@@ -423,7 +547,6 @@ function TournamentRegistration() {
             <h2>03. Parent / Guardian Details</h2>
 
             <div className="tr-grid">
-
               <label>
                 Parent / Guardian Name
                 <input
@@ -470,7 +593,6 @@ function TournamentRegistration() {
                   placeholder="Any additional information"
                 />
               </label>
-
             </div>
           </section>
 
@@ -484,16 +606,26 @@ function TournamentRegistration() {
               succeeds.
             </p>
 
-            {form.category && (
-              <div className="tr-payment-total">
-                <span>Amount to Pay</span>
+            {Number.isFinite(selectedFee) && (
+              <div className="tr-payment-summary">
+                <div className="tr-payment-summary-row">
+                  <span>Entry Fee</span>
+                  <strong>₹{selectedFee}</strong>
+                </div>
 
-                <strong>
-                  {Number.isFinite(selectedFee) ? `₹${selectedFee}` : "—"}
-                </strong>
+                {discount > 0 && (
+                  <div className="tr-payment-summary-row tr-discount-row">
+                    <span>Promo Discount ({appliedPromoCode})</span>
+                    <strong>- ₹{discount}</strong>
+                  </div>
+                )}
+
+                <div className="tr-payment-total">
+                  <span>Amount to Pay</span>
+                  <strong>₹{finalFee}</strong>
+                </div>
               </div>
             )}
-
           </section>
 
           {message && (
@@ -509,10 +641,10 @@ function TournamentRegistration() {
           >
             {loading
               ? "Redirecting to payment..."
-              : selectedFee === 0
+              : finalFee === 0
                 ? "Complete Registration"
-                : Number.isFinite(selectedFee)
-                  ? `Pay ₹${selectedFee} & Register`
+                : Number.isFinite(finalFee)
+                  ? `Pay ₹${finalFee} & Register`
                   : "Proceed to Payment"}
           </button>
 
@@ -520,7 +652,6 @@ function TournamentRegistration() {
             <ShieldCheck size={14} />
             Payments are processed securely by Cashfree Payments.
           </p>
-
         </form>
       </div>
     </main>
