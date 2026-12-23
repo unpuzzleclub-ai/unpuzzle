@@ -6,7 +6,7 @@ import * as XLSX from "xlsx";
 import {
   ArrowLeft,
   Search,
-  Download,
+  
   Users,
   CheckCircle2,
   Clock,
@@ -18,12 +18,12 @@ import {
   Printer,
   UserCheck,
   FileSpreadsheet,
-  CalendarDays,
-  Phone,
-  Mail,
-  MapPin,
-  Trophy,
-  ShieldCheck,
+  // CalendarDays,
+  // Phone,
+  // Mail,
+  // MapPin,
+  // Trophy,
+  // ShieldCheck,
 } from "lucide-react";
 
 import { supabase } from "../lib/supabase";
@@ -94,6 +94,7 @@ export default function AdminRegistrations() {
   const [screenshotLoading, setScreenshotLoading] = useState(false);
   const [screenshotError, setScreenshotError] = useState("");
 
+  // Load registrations
   const loadRegistrations = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
       setRefreshing(true);
@@ -121,10 +122,18 @@ export default function AdminRegistrations() {
     }
   }, []);
 
-  useEffect(() => {
-    loadRegistrations();
-  }, [loadRegistrations]);
+  // useEffect(() => {
+  //   loadRegistrations();
+  // }, [loadRegistrations]);
 
+  useEffect(() => {
+    const fetchRegistrations = async () => {
+      await loadRegistrations();
+    };
+  
+    fetchRegistrations();
+  }, [loadRegistrations]);
+  // Tournament filters
   const tournaments = useMemo(() => {
     return [
       ...new Set(
@@ -135,6 +144,7 @@ export default function AdminRegistrations() {
     ].sort();
   }, [registrations]);
 
+  // Category filters
   const categories = useMemo(() => {
     return [
       ...new Set(
@@ -145,6 +155,7 @@ export default function AdminRegistrations() {
     ].sort();
   }, [registrations]);
 
+  // Dashboard statistics
   const stats = useMemo(() => {
     return {
       total: registrations.length,
@@ -163,6 +174,7 @@ export default function AdminRegistrations() {
     };
   }, [registrations]);
 
+  // Search and filter registrations
   const filteredRegistrations = useMemo(() => {
     const searchValue = search.trim().toLowerCase();
 
@@ -218,6 +230,7 @@ export default function AdminRegistrations() {
     checkInFilter,
   ]);
 
+  // Update payment status
   const updatePaymentStatus = async (registration, newStatus) => {
     const confirmed = window.confirm(
       `Are you sure you want to mark this payment as ${newStatus}?`
@@ -252,6 +265,7 @@ export default function AdminRegistrations() {
     }
   };
 
+  // Update check-in status
   const updateCheckIn = async (registration) => {
     const newValue = !registration.checked_in;
 
@@ -284,6 +298,7 @@ export default function AdminRegistrations() {
     }
   };
 
+  // Open registration details and load payment screenshot
   const openRegistration = async (registration) => {
     setSelectedRegistration(registration);
     setScreenshotUrl("");
@@ -311,80 +326,94 @@ export default function AdminRegistrations() {
     }
   };
 
-  const exportToExcel = () => {
-    if (!filteredRegistrations.length) {
-      alert("There are no registrations to export.");
-      return;
+  // Export all verified players to Excel
+  const exportToExcel = async () => {
+    try {
+      const pageSize = 1000;
+      let allVerifiedPlayers = [];
+      let from = 0;
+
+      // Fetch all verified registrations from Supabase.
+      // Pagination handles records beyond the default 1000-row limit.
+      while (true) {
+        const { data, error: fetchError } = await supabase
+          .from("tournament_registrations")
+          .select("*")
+          .eq("payment_status", "Verified")
+          .order("student_name", { ascending: true })
+          .range(from, from + pageSize - 1);
+
+        if (fetchError) throw fetchError;
+
+        allVerifiedPlayers = [
+          ...allVerifiedPlayers,
+          ...(data || []),
+        ];
+
+        if (!data || data.length < pageSize) {
+          break;
+        }
+
+        from += pageSize;
+      }
+
+      if (allVerifiedPlayers.length === 0) {
+        alert("No verified players found.");
+        return;
+      }
+
+      // These fields are used only for the Excel download.
+      const rows = allVerifiedPlayers.map((item, index) => ({
+        "S.No.": index + 1,
+        "Player Name": item.student_name || "",
+        "Date of Birth": item.date_of_birth || "",
+        "Gender": item.gender || "",
+        "KSCA ID": item.ksca_id || "",
+        "FIDE ID": item.fide_id || "",
+        "School / Academy": item.academy || "",
+        "Mobile Number": item.mobile_number || "",
+        "Email ID": item.email || "",
+      }));
+
+      const worksheet = XLSX.utils.json_to_sheet(rows);
+
+      worksheet["!cols"] = [
+        { wch: 8 },
+        { wch: 25 },
+        { wch: 16 },
+        { wch: 12 },
+        { wch: 16 },
+        { wch: 16 },
+        { wch: 25 },
+        { wch: 18 },
+        { wch: 30 },
+      ];
+
+      const workbook = XLSX.utils.book_new();
+
+      XLSX.utils.book_append_sheet(
+        workbook,
+        worksheet,
+        "Verified Players"
+      );
+
+      const today = new Date().toISOString().slice(0, 10);
+
+      XLSX.writeFile(
+        workbook,
+        `Unpuzzle_Verified_Players_${today}.xlsx`
+      );
+
+      alert(
+        `Successfully exported ${allVerifiedPlayers.length} verified players.`
+      );
+    } catch (err) {
+      console.error("Excel export error:", err);
+      alert(err.message || "Unable to export verified players.");
     }
-
-    const rows = filteredRegistrations.map((item, index) => ({
-      "S.No": index + 1,
-      "Student Name": item.student_name || "",
-      "Parent Name": item.parent_name || "",
-      "Mobile Number": item.mobile_number || "",
-      Email: item.email || "",
-      Tournament: item.tournament_name || "",
-      "Tournament Date": item.tournament_date || "",
-      Venue: item.tournament_venue || "",
-      Category: item.category || "",
-      Gender: item.gender || "",
-      "Date of Birth": item.date_of_birth || "",
-      Academy: item.academy || "",
-      "FIDE ID": item.fide_id || "",
-      Rating: item.chess_rating || "",
-      "Registration Fee": item.tournament_fee ?? "",
-      "Payment Status": item.payment_status || "",
-      "Cashfree Order ID": item.cashfree_order_id || "",
-      "Cashfree Payment ID": item.cf_payment_id || "",
-      "Payment Method": item.payment_method || "",
-      "Check-in Status": item.checked_in ? "Checked In" : "Not Checked In",
-      "Registered On": formatDateTime(item.created_at),
-      Notes: item.notes || "",
-    }));
-
-    const worksheet = XLSX.utils.json_to_sheet(rows);
-
-    worksheet["!cols"] = [
-      { wch: 8 },
-      { wch: 24 },
-      { wch: 24 },
-      { wch: 16 },
-      { wch: 28 },
-      { wch: 30 },
-      { wch: 16 },
-      { wch: 32 },
-      { wch: 18 },
-      { wch: 12 },
-      { wch: 16 },
-      { wch: 22 },
-      { wch: 16 },
-      { wch: 12 },
-      { wch: 16 },
-      { wch: 22 },
-      { wch: 18 },
-      { wch: 22 },
-      { wch: 32 },
-    ];
-
-    const workbook = XLSX.utils.book_new();
-
-    XLSX.utils.book_append_sheet(
-      workbook,
-      worksheet,
-      "Registrations"
-    );
-
-    const safeName = (tournamentFilter === "All"
-      ? "All_Tournaments"
-      : tournamentFilter.replace(/[^a-z0-9]/gi, "_")
-    );
-
-    XLSX.writeFile(
-      workbook,
-      `Unpuzzle_Registrations_${safeName}.xlsx`
-    );
   };
 
+  // Print check-in list
   const printCheckInList = () => {
     const participants = filteredRegistrations.filter(
       (item) => item.payment_status === "Verified"
@@ -467,6 +496,7 @@ export default function AdminRegistrations() {
     printWindow.document.close();
   };
 
+  // Clear all filters
   const clearFilters = () => {
     setSearch("");
     setStatusFilter("All");
@@ -717,7 +747,9 @@ export default function AdminRegistrations() {
                       <td>
                         <div className="ar-participant">
                           <strong>{item.student_name || "—"}</strong>
-                          <span>{item.parent_name || "Parent not provided"}</span>
+                          <span>
+                            {item.parent_name || "Parent not provided"}
+                          </span>
                         </div>
                       </td>
 
@@ -748,7 +780,9 @@ export default function AdminRegistrations() {
                             item.checked_in ? "is-checked" : ""
                           }`}
                         >
-                          {item.checked_in ? "Checked In" : "Not Checked In"}
+                          {item.checked_in
+                            ? "Checked In"
+                            : "Not Checked In"}
                         </span>
                       </td>
 
@@ -805,9 +839,12 @@ export default function AdminRegistrations() {
             <div className="ar-modal-header">
               <div>
                 <p className="ar-eyebrow">REGISTRATION DETAILS</p>
-                <h2>{selectedRegistration.student_name || "Participant"}</h2>
+                <h2>
+                  {selectedRegistration.student_name || "Participant"}
+                </h2>
                 <span>
-                  Registered {formatDateTime(selectedRegistration.created_at)}
+                  Registered{" "}
+                  {formatDateTime(selectedRegistration.created_at)}
                 </span>
               </div>
 
@@ -826,36 +863,78 @@ export default function AdminRegistrations() {
               <div className="ar-detail-section">
                 <h3>Student Information</h3>
                 <div className="ar-detail-grid">
-                  <Detail label="Student Name" value={selectedRegistration.student_name} />
-                  <Detail label="Date of Birth" value={formatDate(selectedRegistration.date_of_birth)} />
-                  <Detail label="Gender" value={selectedRegistration.gender} />
-                  <Detail label="Category" value={selectedRegistration.category} />
-                  <Detail label="FIDE ID" value={selectedRegistration.fide_id} />
-                  <Detail label="Chess Rating" value={selectedRegistration.chess_rating} />
-                  <Detail label="Academy" value={selectedRegistration.academy} />
+                  <Detail
+                    label="Student Name"
+                    value={selectedRegistration.student_name}
+                  />
+                  <Detail
+                    label="Date of Birth"
+                    value={formatDate(selectedRegistration.date_of_birth)}
+                  />
+                  <Detail
+                    label="Gender"
+                    value={selectedRegistration.gender}
+                  />
+                  <Detail
+                    label="Category"
+                    value={selectedRegistration.category}
+                  />
+                  <Detail
+                    label="FIDE ID"
+                    value={selectedRegistration.fide_id}
+                  />
+                  <Detail
+                    label="Chess Rating"
+                    value={selectedRegistration.chess_rating}
+                  />
+                  <Detail
+                    label="Academy"
+                    value={selectedRegistration.academy}
+                  />
                 </div>
               </div>
 
               <div className="ar-detail-section">
                 <h3>Parent / Contact Information</h3>
                 <div className="ar-detail-grid">
-                  <Detail label="Parent Name" value={selectedRegistration.parent_name} />
-                  <Detail label="Mobile Number" value={selectedRegistration.mobile_number} />
-                  <Detail label="Email" value={selectedRegistration.email} />
+                  <Detail
+                    label="Parent Name"
+                    value={selectedRegistration.parent_name}
+                  />
+                  <Detail
+                    label="Mobile Number"
+                    value={selectedRegistration.mobile_number}
+                  />
+                  <Detail
+                    label="Email"
+                    value={selectedRegistration.email}
+                  />
                 </div>
               </div>
 
               <div className="ar-detail-section">
                 <h3>Tournament Information</h3>
                 <div className="ar-detail-grid">
-                  <Detail label="Tournament" value={selectedRegistration.tournament_name} />
-                  <Detail label="Date" value={formatDate(selectedRegistration.tournament_date)} />
-                  <Detail label="Venue" value={selectedRegistration.tournament_venue} />
-                  <Detail label="Registration Fee" value={
-                    selectedRegistration.tournament_fee != null
-                      ? `₹${selectedRegistration.tournament_fee}`
-                      : "—"
-                  } />
+                  <Detail
+                    label="Tournament"
+                    value={selectedRegistration.tournament_name}
+                  />
+                  <Detail
+                    label="Date"
+                    value={formatDate(selectedRegistration.tournament_date)}
+                  />
+                  <Detail
+                    label="Venue"
+                    value={selectedRegistration.tournament_venue}
+                  />
+                  <Detail
+                    label="Registration Fee"
+                    value={
+                      selectedRegistration.tournament_fee != null
+                        ? `₹${selectedRegistration.tournament_fee}`
+                        : "—"
+                    }
+                  />
                 </div>
               </div>
 
@@ -870,7 +949,8 @@ export default function AdminRegistrations() {
                         selectedRegistration.payment_status
                       )}`}
                     >
-                      {selectedRegistration.payment_status || "Pending Verification"}
+                      {selectedRegistration.payment_status ||
+                        "Pending Verification"}
                     </strong>
                   </div>
 
@@ -886,7 +966,9 @@ export default function AdminRegistrations() {
                   {selectedRegistration.cashfree_order_id && (
                     <div>
                       <span>Cashfree Order ID</span>
-                      <strong>{selectedRegistration.cashfree_order_id}</strong>
+                      <strong>
+                        {selectedRegistration.cashfree_order_id}
+                      </strong>
                     </div>
                   )}
 
@@ -910,7 +992,9 @@ export default function AdminRegistrations() {
                     {screenshotLoading ? (
                       <p>Loading screenshot...</p>
                     ) : screenshotError ? (
-                      <p className="ar-inline-error">{screenshotError}</p>
+                      <p className="ar-inline-error">
+                        {screenshotError}
+                      </p>
                     ) : screenshotUrl ? (
                       <a
                         href={screenshotUrl}
@@ -953,7 +1037,10 @@ export default function AdminRegistrations() {
                     className="ar-btn ar-btn-success"
                     disabled={actionLoading === selectedRegistration.id}
                     onClick={() =>
-                      updatePaymentStatus(selectedRegistration, "Verified")
+                      updatePaymentStatus(
+                        selectedRegistration,
+                        "Verified"
+                      )
                     }
                   >
                     <CheckCircle2 size={16} />
@@ -966,7 +1053,10 @@ export default function AdminRegistrations() {
                     className="ar-btn ar-btn-danger"
                     disabled={actionLoading === selectedRegistration.id}
                     onClick={() =>
-                      updatePaymentStatus(selectedRegistration, "Rejected")
+                      updatePaymentStatus(
+                        selectedRegistration,
+                        "Rejected"
+                      )
                     }
                   >
                     <XCircle size={16} />
