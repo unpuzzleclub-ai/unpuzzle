@@ -198,6 +198,11 @@ function TournamentRegistration() {
       return;
     }
 
+    if (!form.kscaId.trim()) {
+      setMessage("Please enter your KSCA ID or State Name.");
+      return;
+    }
+
     if (
       form.email.trim() &&
       !EMAIL_PATTERN.test(form.email.trim())
@@ -391,7 +396,30 @@ function TournamentRegistration() {
                 />
               </label>
 
+
               <label>
+              KSCA ID *
+              <input
+                name="kscaId"
+                value={form.kscaId}
+                onChange={updateField}
+                placeholder="Enter KSCA ID or State Name"
+                required
+              />
+              <i className="tr-field-hint">
+                KSCA ID is mandatory for Karnataka players.
+                Players from other states should enter their State Name.
+                {" "}
+                <a
+                  href="https://karnatakachess.com/player-registration/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Click here to register for KSCA ID.
+                </a>
+              </i>
+            </label>
+              {/* <label>
                 KSCA ID
                 <input
                   name="kscaId"
@@ -399,7 +427,7 @@ function TournamentRegistration() {
                   onChange={updateField}
                   placeholder="Enter KSCA ID"
                 />
-              </label>
+              </label> */}
 
               <label>
                 FIDE ID *

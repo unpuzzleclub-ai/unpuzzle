@@ -891,3 +891,6 @@
     min-height: 42px;
   }
 }
+.tr-field-hint {
+  color: #000000;
+}
