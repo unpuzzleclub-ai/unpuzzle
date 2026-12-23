@@ -340,7 +340,7 @@ export default function AdminRegistrations() {
           .from("tournament_registrations")
           .select("*")
           .eq("payment_status", "Verified")
-          .order("student_name", { ascending: true })
+          .order("created_at", { ascending: false })
           .range(from, from + pageSize - 1);
 
         if (fetchError) throw fetchError;
@@ -430,9 +430,10 @@ export default function AdminRegistrations() {
           <tr>
             <td>${index + 1}</td>
             <td>${item.student_name || ""}</td>
-            <td>${item.parent_name || ""}</td>
-            <td>${item.mobile_number || ""}</td>
+            <td>${item.ksca_id || ""}</td>
+            <td>${item.fide_id || ""}</td>
             <td>${item.category || ""}</td>
+            <td>${item.mobile_number || ""}</td>
             <td>${item.checked_in ? "Checked In" : "__________"}</td>
           </tr>
         `
@@ -472,16 +473,17 @@ export default function AdminRegistrations() {
         <p>Printed on: ${new Date().toLocaleString("en-IN")}</p>
         <p>Total verified participants: ${participants.length}</p>
         <table>
-          <thead>
-            <tr>
-              <th>S.No</th>
-              <th>Student</th>
-              <th>Parent</th>
-              <th>Mobile</th>
-              <th>Category</th>
-              <th>Check-in</th>
-            </tr>
-          </thead>
+        <thead>
+        <tr>
+          <th>S.No</th>
+          <th>Student</th>
+          <th>KSCA ID</th>
+          <th>FIDE ID</th>
+          <th>Category</th>
+          <th>Mobile</th>
+          <th>Check-in</th>
+        </tr>
+      </thead>
           <tbody>${rows}</tbody>
         </table>
         <script>
